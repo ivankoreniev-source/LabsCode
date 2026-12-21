@@ -1,62 +1,58 @@
-const int PULL_RESET_PIN = 2;
-const int TRIGGER_BUTTON_PIN = 3;
-const int TRIGGER_NOT_Q_PIN = 4;
-const int TRIGGER_Q_PIN = 5;
-const int LED_FORBIDDEN_PIN = 13;
+const int RESET_INPUT_PIN = 2;
+const int TRIGGER_OUTPUT_PIN = 3;
+const int NOT_Q_INPUT_PIN = 4;
+const int Q_INPUT_PIN = 5;
+const int FORBIDDEN_LED_PIN = 13;
 
-const int SERIAL_RATE = 9600;
-const int LOOP_DELAY = 25;
-
-void initPins()
-{
-  pinMode(PULL_RESET_PIN, INPUT);
-  pinMode(TRIGGER_BUTTON_PIN, OUTPUT);
-  digitalWrite(TRIGGER_BUTTON_PIN, LOW);
-
-  pinMode(TRIGGER_Q_PIN, INPUT);
-  pinMode(TRIGGER_NOT_Q_PIN, INPUT);
-
-  pinMode(LED_FORBIDDEN_PIN, OUTPUT);
-  digitalWrite(LED_FORBIDDEN_PIN, LOW);
-}
+const long SERIAL_BAUD_RATE = 9600;
+const int LOOP_DELAY_MS = 25;
 
 void setup()
 {
-  initPins();
-  Serial.begin(SERIAL_RATE);
+  pinMode(RESET_INPUT_PIN, INPUT);
+  pinMode(TRIGGER_OUTPUT_PIN, OUTPUT);
+  pinMode(NOT_Q_INPUT_PIN, INPUT);
+  pinMode(Q_INPUT_PIN, INPUT);
+  pinMode(FORBIDDEN_LED_PIN, OUTPUT);
+
+  digitalWrite(TRIGGER_OUTPUT_PIN, LOW);
+  digitalWrite(FORBIDDEN_LED_PIN, LOW);
+
+  Serial.begin(SERIAL_BAUD_RATE);
 }
 
-void updateTriggerButton()
+bool isForbiddenState(int q, int notQ)
 {
-  int resetBtn = digitalRead(PULL_RESET_PIN);
-  digitalWrite(TRIGGER_BUTTON_PIN, resetBtn == HIGH ? HIGH : LOW);
+  return q == LOW && notQ == LOW;
 }
 
-int checkForbiddenState(int qState, int notQState)
+void setForbiddenLed(bool forbidden)
 {
-  bool isForbidden = (qState == LOW && notQState == LOW);
-  digitalWrite(LED_FORBIDDEN_PIN, isForbidden ? HIGH : LOW);
-  return isForbidden ? 1 : 0;
+  digitalWrite(FORBIDDEN_LED_PIN, forbidden);
 }
 
-void printTriggerStatus(int qState, int notQState, int forbidden)
+void printTriggerStatus(int q, int notQ, bool forbidden)
 {
   Serial.print("Q:");
-  Serial.print(qState);
+  Serial.print(q);
   Serial.print(" notQ:");
-  Serial.print(notQState);
+  Serial.print(notQ);
   Serial.print(" Forbidden:");
   Serial.println(forbidden);
 }
 
 void loop()
 {
-  updateTriggerButton();
+  int resetState = digitalRead(RESET_INPUT_PIN);
+  digitalWrite(TRIGGER_OUTPUT_PIN, resetState);
 
-  int qState = digitalRead(TRIGGER_Q_PIN);
-  int notQState = digitalRead(TRIGGER_NOT_Q_PIN);
-  int forbidden = checkForbiddenState(qState, notQState);
+  int q = digitalRead(Q_INPUT_PIN);
+  int notQ = digitalRead(NOT_Q_INPUT_PIN);
 
-  printTriggerStatus(qState, notQState, forbidden);
-  delay(LOOP_DELAY);
+  bool forbidden = isForbiddenState(q, notQ);
+
+  setForbiddenLed(forbidden);
+  printTriggerStatus(q, notQ, forbidden);
+
+  delay(LOOP_DELAY_MS);
 }
